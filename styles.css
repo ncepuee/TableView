@@ -37,7 +37,7 @@ body.tv-wide {
 ) {
   --tv-ink: var(--text-normal);
 
-  & > .markdown-preview-section > .el-table:not(:has(> table[data-tv-mode="native"])) {
+  & > .markdown-preview-section > .el-table:not([data-tv-native]) {
     margin-block: .65em 1.15em;
     overflow-x: auto;
   }
@@ -92,7 +92,6 @@ body.tv-wide {
       padding: var(--table-cell-padding);
       line-height: inherit;
       vertical-align: middle;
-      text-indent: 0;
     }
 
     & > thead > tr > th {
@@ -120,103 +119,65 @@ body.tv-wide {
     }
   }
 
-  & > .markdown-preview-section > .el-p:has(> p > button[data-tv-position="left"]) + .el-table,
-  & .cm-line:has(> button[data-tv-position="left"]) + .cm-table-widget:not([data-tv-mode="native"]),
-  & .cm-line:has(> button[data-tv-position="left"]) + .cm-line + .cm-table-widget:not([data-tv-mode="native"]) {
+  /* The table index supplies placement even if its pencil is hidden or off screen. */
+  & :is(.el-table > table, .cm-table-widget)[data-tv-position="left"] {
     --tv-start: 0px;
     --tv-end: auto;
   }
-
-  & > .markdown-preview-section > .el-p:has(> p > button[data-tv-position="right"]) + .el-table,
-  & .cm-line:has(> button[data-tv-position="right"]) + .cm-table-widget:not([data-tv-mode="native"]),
-  & .cm-line:has(> button[data-tv-position="right"]) + .cm-line + .cm-table-widget:not([data-tv-mode="native"]) {
+  & :is(.el-table > table, .cm-table-widget)[data-tv-position="right"] {
     --tv-start: auto;
     --tv-end: 0px;
   }
-
-  & > .markdown-preview-section > .el-p:has(> p > button[data-tv-position="center"]) + .el-table,
-  & .cm-line:has(> button[data-tv-position="center"]) + .cm-table-widget:not([data-tv-mode="native"]),
-  & .cm-line:has(> button[data-tv-position="center"]) + .cm-line + .cm-table-widget:not([data-tv-mode="native"]) {
+  & :is(.el-table > table, .cm-table-widget)[data-tv-position="center"] {
     --tv-start: auto;
     --tv-end: auto;
   }
+  & [data-tv-cells="left"], &.tv-sample[data-tv-cells="left"] { --tv-cell: left; }
+  & [data-tv-cells="center"], &.tv-sample[data-tv-cells="center"] { --tv-cell: center; }
+  & [data-tv-cells="right"], &.tv-sample[data-tv-cells="right"] { --tv-cell: right; }
+  & [data-tv-cells="markdown"], &.tv-sample[data-tv-cells="markdown"] { --tv-cell: initial; }
 
-  & > .markdown-preview-section > .el-p:has(> p > button[data-tv-cells="left"]) + .el-table,
-  & .cm-line:has(> button[data-tv-cells="left"]) + .cm-table-widget:not([data-tv-mode="native"]),
-  & .cm-line:has(> button[data-tv-cells="left"]) + .cm-line + .cm-table-widget:not([data-tv-mode="native"]),
-  &.tv-sample[data-tv-cells="left"] {
-    --tv-cell: left;
-  }
-
-  & > .markdown-preview-section > .el-p:has(> p > button[data-tv-cells="center"]) + .el-table,
-  & .cm-line:has(> button[data-tv-cells="center"]) + .cm-table-widget:not([data-tv-mode="native"]),
-  & .cm-line:has(> button[data-tv-cells="center"]) + .cm-line + .cm-table-widget:not([data-tv-mode="native"]),
-  &.tv-sample[data-tv-cells="center"] {
-    --tv-cell: center;
-  }
-
-  & > .markdown-preview-section > .el-p:has(> p > button[data-tv-cells="right"]) + .el-table,
-  & .cm-line:has(> button[data-tv-cells="right"]) + .cm-table-widget:not([data-tv-mode="native"]),
-  & .cm-line:has(> button[data-tv-cells="right"]) + .cm-line + .cm-table-widget:not([data-tv-mode="native"]),
-  &.tv-sample[data-tv-cells="right"] {
-    --tv-cell: right;
-  }
-
-  & > .markdown-preview-section > .el-p:has(> p > button[data-tv-cells="markdown"]) + .el-table,
-  & .cm-line:has(> button[data-tv-cells="markdown"]) + .cm-table-widget:not([data-tv-mode="native"]),
-  & .cm-line:has(> button[data-tv-cells="markdown"]) + .cm-line + .cm-table-widget:not([data-tv-mode="native"]),
-  &.tv-sample[data-tv-cells="markdown"] {
-    --tv-cell: initial;
-  }
-
-  body.tv-pencils & > .markdown-preview-section > .el-p:has(+ .el-table):not(:has(+ .el-table > table[data-tv-mode="native"])) > p:has(> .tv-caption-edit),
-  body.tv-pencils & .cm-content > .cm-line:is(.tv-caption-en,.tv-caption-zh):has(> .tv-caption-edit):not(.HyperMD-codeblock):not(:has(
-    + .cm-table-widget[data-tv-mode="native"],
-    + .cm-line + .cm-table-widget[data-tv-mode="native"],
-    + .cm-line:is(.tv-caption-en,.tv-caption-zh) + .cm-line + .cm-table-widget[data-tv-mode="native"]
-  )) {
-    position: relative;
-    padding-inline: 27px;
-    & > button.tv-caption-edit {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      position: absolute;
-      margin-inline-start: 6px;
-      margin-block: 0;
-      padding: 0;
-      width: 20px;
-      height: 20px;
-      border-radius: 5px;
-      cursor: pointer;
-      box-shadow: none;
-      background: var(--background-secondary);
-      color: var(--text-muted);
-      border: 1px solid var(--background-modifier-border);
-      --icon-size: 13px;
-      --icon-stroke: 1.8;
-      z-index: 1;
-      user-select: none;
-      & svg { width: 13px; height: 13px; }
-      &:is(:hover,:focus-visible) {
-        color: var(--text-on-accent);
-        background: var(--interactive-accent);
+  @media screen {
+    body.tv-pencils & > .markdown-preview-section > .el-p[data-tv-caption="reading"] > p:is(.tv-caption-en,.tv-caption-zh),
+    body.tv-pencils & .cm-content > .cm-line[data-tv-caption="title"]:not(.HyperMD-codeblock) {
+      position: relative;
+      padding-inline: 27px;
+      & > button.tv-caption-edit {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        margin-inline-start: 6px;
+        margin-block: 0;
+        padding: 0;
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        box-shadow: none;
+        background: var(--background-secondary);
+        color: var(--text-muted);
+        border: 1px solid var(--background-modifier-border);
+        --icon-size: 13px;
+        --icon-stroke: 1.8;
+        z-index: 1;
+        user-select: none;
+        & svg { width: 13px; height: 13px; }
+        &:is(:hover,:focus-visible) {
+          color: var(--text-on-accent);
+          background: var(--interactive-accent);
+        }
       }
     }
   }
 
-  body.tv-captions & > .markdown-preview-section > .el-p:has(+ .el-table):not(:has(+ .el-table > table[data-tv-mode="native"])) > p:is(.tv-caption-en, .tv-caption-zh),
-  body.tv-captions & .cm-content > .cm-line:is(.tv-caption-en, .tv-caption-zh):not(.HyperMD-codeblock):not(:has(
-    + .cm-table-widget[data-tv-mode="native"],
-    + .cm-line + .cm-table-widget[data-tv-mode="native"],
-    + .cm-line:is(.tv-caption-en,.tv-caption-zh) + .cm-line + .cm-table-widget[data-tv-mode="native"]
-  )) {
+  body.tv-captions & > .markdown-preview-section > .el-p[data-tv-caption="reading"] > p:is(.tv-caption-en,.tv-caption-zh),
+  body.tv-captions & .cm-content > .cm-line:is([data-tv-caption="label"],[data-tv-caption="title"]):not(.HyperMD-codeblock) {
     font-size: var(--tv-size, inherit);
     font-family: var(--tv-serif, inherit);
     font-weight: normal;
     line-height: 1.3;
     text-align: center;
-    text-indent: 0;
     color: var(--tv-ink);
     margin-bottom: 0;
     text-wrap: balance;
@@ -331,55 +292,53 @@ body:not(.tv-captions) .tv-example-label { display: none; }
 /* Keep the blank Markdown separator editable without a full extra line of space. */
 body.tv-captions:is(.tv-all,.tv-marked) {
   & :is(.markdown-preview-view, .markdown-source-view):not(.table-view-off):is(.table-view,body.tv-all *) {
-    & > .markdown-preview-section > .el-p:has(> p:is(.tv-caption-en,.tv-caption-zh)):has(+ .el-table):not(:has(+ .el-table > table[data-tv-mode="native"])) {
+    & > .markdown-preview-section > .el-p[data-tv-caption="reading"] {
       margin-block-end: 0;
       & + .el-table { margin-block-start: 4px; }
     }
 
-    & .cm-content > .cm-line:is(.tv-caption-en,.tv-caption-zh) + .cm-line:has(> br:only-child):has(+ .cm-table-widget:not([data-tv-mode="native"])):not(.cm-active) {
+    & .cm-content > .cm-line[data-tv-caption="gap"]:not(.cm-active) {
       line-height: 4px;
       min-height: 4px;
       font-size: 4px;
       padding-block: 0;
     }
-    & .cm-content > .cm-line:is(.tv-caption-en,.tv-caption-zh) + .cm-line + .cm-table-widget:not([data-tv-mode="native"]),
-    & .cm-content > .cm-line:is(.tv-caption-en,.tv-caption-zh) + .cm-table-widget:not([data-tv-mode="native"]) {
+    & .cm-content > .cm-line:is([data-tv-caption="title"],[data-tv-caption="gap"]) + .cm-table-widget:not([data-tv-mode="native"]) {
       padding-top: 0;
       margin-top: 0;
     }
   }
 }
 
-button.tv-caption-edit { display: none; }
-@media print {
-  body button.tv-caption-edit { display: none !important; }
-  body .markdown-preview-view p:has(> .tv-caption-edit) { padding-inline: 0 !important; }
-}
+/* Controls reserve space only on screen. Print and PDF get the table alone. */
+button.tv-caption-edit, body button.tv-display-button { display: none; }
 
-/* The hover control floats outside the Markdown editor. */
-body button.tv-display-button[hidden] { display: none; }
-body button.tv-display-button:not([hidden]) {
-  position: fixed;
-  z-index: var(--layer-popover, 30);
-  left: var(--tv-left);
-  top: var(--tv-top);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-s);
-  box-shadow: var(--shadow-s);
-  color: var(--text-muted);
-  background: var(--background-primary);
-  cursor: pointer;
-  --icon-size: 15px;
-}
-body button.tv-display-button:not([hidden]):hover {
-  background: var(--interactive-accent);
-  color: var(--text-on-accent);
+@media screen {
+  /* The hover control floats outside the Markdown editor. */
+  body button.tv-display-button[hidden] { display: none; }
+  body button.tv-display-button:not([hidden]) {
+    position: fixed;
+    z-index: var(--layer-popover, 30);
+    left: var(--tv-left);
+    top: var(--tv-top);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    box-shadow: var(--shadow-s);
+    color: var(--text-muted);
+    background: var(--background-primary);
+    cursor: pointer;
+    --icon-size: 15px;
+  }
+  body button.tv-display-button:not([hidden]):hover {
+    background: var(--interactive-accent);
+    color: var(--text-on-accent);
+  }
 }
 .tv-display-dialog .setting-item:not(:last-child) .setting-item-info { flex: 0 0 26%; }
 .tv-display-dialog .setting-item:not(:last-child) .setting-item-control { flex: 1 1 0; min-width: 0; }
@@ -458,7 +417,6 @@ body button.tv-display-button:not([hidden]):hover {
 .tv-display-hint { font-size: var(--font-ui-small); color: var(--text-muted); }
 .tv-display-dialog .tv-error:empty { display: none; }
 .tv-inspector .modal-content > .tv-bar select { flex: 1 1 240px; }
-@media print { body button.tv-display-button { display: none !important; } }
 
 /* Table and note presets affect only the rules. */
 :is(.cm-table-widget, .el-table > table)[data-tv-preset="classic"] { --tv-outer: 2px solid; }

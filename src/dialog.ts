@@ -110,8 +110,10 @@ export class CaptionDialog extends Modal {
     };
     picker.addDropdown(drop => {
       drop.selectEl.addClass('tv-target');
-      this.targets.forEach((t,i) => drop.addOption(String(i),
-        (i+1) + ' · ' + (t.caption?.label ? t.caption.label + ' · ' : '') + t.header.slice(0,64)));
+      for (const [i, target] of this.targets.entries()) {
+        const label = target.caption?.label;
+        drop.addOption(String(i), (i+1) + ' · ' + (label ? label + ' · ' : '') + target.header.slice(0,64));
+      }
       drop.setValue(String(this.index)).onChange(v => select(Number(v)));
     });
     select(this.index);
