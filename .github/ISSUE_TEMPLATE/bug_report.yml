@@ -1,0 +1,33 @@
+name: Bug report / 问题反馈
+description: Report a reproducible issue with fictional data.
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: "Read the [troubleshooting guide](https://github.com/ncepuee/TableView/wiki/Troubleshooting). Replace personal text, file names and paths with fictional examples. 请使用虚构样例。"
+  - type: input
+    id: environment
+    attributes:
+      label: Table View version, Obsidian version, OS and theme / 版本和环境
+    validations:
+      required: true
+  - type: dropdown
+    id: view
+    attributes:
+      label: View / 视图
+      options: [Reading view, Live Preview, Both, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Minimal Markdown and steps / 最小示例和复现步骤
+      description: Include display scope, note overrides and alignment choices.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results / 预期和实际结果
+    validations:
+      required: true
