@@ -572,6 +572,27 @@ module.exports = class TableCheck extends Plugin {
         }
         view.currentMode.applyScroll(line-8);
         await wait(460);
+        if(mode==='preview'){
+          // Wait for Reading view to finish restoring and measuring its
+          // virtual sections. Use a stable paragraph above the second table
+          // so setup is identical before and after removing its caption.
+          const anchor='Paragraph 141 with sample text.';
+          await until('visible long-note reference paragraph',async()=>{
+            const p=Array.from(scroller.querySelectorAll('p')).find(el=>el.textContent===anchor);
+            if (!p) {
+              const ratio=scroller.scrollTop/scroller.scrollHeight;
+              const visibleText=scroller.querySelector('p')?.textContent??'';
+              const n=Number(visibleText.match(/^Paragraph (\d+)/)?.[1]);
+              if(ratio<0.5) scroller.scrollTop=scroller.scrollHeight*0.69;
+              else scroller.scrollTop+=scroller.clientHeight*(n>141?-0.55:0.55);
+              return false;
+            }
+            const offset=()=>p.getBoundingClientRect().top-scroller.getBoundingClientRect().top-40;
+            scroller.scrollTop+=offset();
+            await wait(240);
+            return p.isConnected&&Math.abs(offset())<2&&scroller.scrollTop>2000;
+          });
+        }
         assert.ok(scroller.scrollTop>2000,mode+' scroll setup');
         if(mode==='source')assert.equal(view.editor.getCursor().line,0);
       };
