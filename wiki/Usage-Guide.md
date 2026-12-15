@@ -5,7 +5,7 @@
 ## Style one table
 
 1. Hover over the table and click the table icon at the top right. The command **Choose table display** works without hovering.
-2. Select a table by its number or header. Choose **Classic · Single**, **IEEE TIE · Double** or **Obsidian default**.
+2. Select a table by its number or header. Choose **Single-rule table**, **Double-rule table** or **Obsidian default**.
 3. Save. To set a note-wide default, open **⋯ → Table style for this note**. Use **Apply to every table** for a uniform note.
 
 ## Edit the caption
