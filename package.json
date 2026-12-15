@@ -18,9 +18,9 @@
   },
   "devDependencies": {
     "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.44.3",
+    "@codemirror/view": "6.43.13",
     "classic-level": "3.0.0",
-    "esbuild": "0.28.2",
+    "esbuild": "0.25.5",
     "eslint": "9.39.5",
     "eslint-plugin-obsidianmd": "0.6.0",
     "fflate": "0.8.4",
