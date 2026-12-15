@@ -11,7 +11,7 @@ Download the three files from [the latest release](https://github.com/ncepuee/Ta
 | Setting | Initial value | Change it when… |
 | --- | --- | --- |
 | Apply to | All notes | Use Marked notes only to opt in, or Paused to stop formatting. |
-| Rule style | IEEE TIE · Double | Choose Classic · Single for single outer rules. |
+| Rule style | Double-rule table | Choose Single-rule table for single outer rules. |
 | Table position | Center | Choose left or right for narrow tables. |
 | Data cell alignment | Use Markdown alignment | Center text and numbers together or align an entire body to one side. |
 | Typography | Academic · Reading | Choose 8 pt for compact proofs or Use theme font. |

@@ -1,5 +1,5 @@
 import { PluginSettingTab, Setting, requireApiVersion, type SettingDefinitionItem, type SettingDefinitionControl } from 'obsidian';
-import { cn } from './locale';
+import { cn, ruleLabels } from './locale';
 import type TableView from './main';
 import type { Preferences } from './settings';
 
@@ -16,10 +16,7 @@ function choices(): Row[] {
       }}},
     { name: zh ? '线条样式' : 'Rule style', desc: zh ? '两种样式都保留表头下的细线，并去除竖线和数据行网格。' :
       'Both styles keep a thin header rule and remove vertical and inner grid lines.',
-      control:{type:'dropdown', key:'preset', defaultValue:'ieee', options: {
-        ieee: zh ? 'IEEE TIE · 双线' : 'IEEE TIE · Double',
-        classic: zh ? '通用三线表 · 单线' : 'Classic · Single'
-      }}},
+      control:{type:'dropdown', key:'preset', defaultValue:'ieee', options: ruleLabels()}},
     { name: zh ? '应用范围' : 'Apply to', desc: zh ? '鼠标移到表格右上方，可单独选择原生样式或三线表。用 cssclasses 中的 table-view 指定笔记，table-view-off 排除笔记。' :
       'Hover over a table to choose its style. Use table-view in cssclasses to opt in or table-view-off to opt out.',
       control:{type:'dropdown',key:'scope',defaultValue:'all',options:{

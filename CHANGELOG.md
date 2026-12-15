@@ -1,12 +1,16 @@
 # Table View
 
+## 1.5.2 · 2026-12-15
+
+Use **Double-rule table** and **Single-rule table** in the settings, note menu, table dialog and switching notification. Both languages use the same names throughout. Existing choices and Markdown stay unchanged.
+
 ## 1.5.1 · 2026-12-15
 
-First public release candidate for the community directory. Standardize the display name as Table View. Existing installations keep the same `table-view` identifier and settings. Add cross-platform desktop checks, release verification, bilingual guides and fictional bakery examples.
+First public desktop release. Standardize the display name as Table View. Existing installations keep the same `table-view` identifier and settings. Add cross-platform desktop checks, release verification, bilingual guides and fictional bakery examples.
 
 ## 1.5.0 · 2026-12-15
 
-Choose IEEE TIE double rules or classic single rules directly in the display dialog. Preview the line styles on the buttons, save choices for multiple tables and set a note default. Apply a uniform style to the note without losing individual preferences.
+Choose double or single outer rules directly in the display dialog. Preview the line styles on the buttons, save choices for multiple tables and set a note default. Apply a uniform style to the note without losing individual preferences.
 
 ## 1.4.1 · 2026-12-15
 

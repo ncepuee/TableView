@@ -1,6 +1,6 @@
 import { MarkdownView, Modal, Setting } from 'obsidian';
 import { findTables } from './captions';
-import { cn, commandNames } from './locale';
+import { cn, commandNames, ruleLabels } from './locale';
 import { DisplayDraft, noteKey, displayKeys, type DisplayChoice, type RulePreset, type Preferences } from './settings';
 import type TableView from './main';
 
@@ -41,8 +41,9 @@ export class NoteStyleDialog extends Modal {
     const base = select(zh?'整篇显示':'Note display','tv-note-mode',{
       '':zh?'跟随全局':'Follow global', native:zh?'Obsidian 原生':'Obsidian default', paper:zh?'Table View 三线表':'Table View academic'
     },prefs.displays[id] ?? '').input;
+    const label = ruleLabels();
     const rules = select(zh?'线条样式':'Rule style','tv-note-rules',{
-      '':zh?'跟随全局':'Follow global', ieee:zh?'IEEE TIE · 双线':'IEEE TIE · Double',classic:zh?'通用三线表 · 单线':'Classic · Single'
+      '':zh?'跟随全局':'Follow global', ...label
     },current?.preset ?? '');
     if (count || uniform) {
       new Setting(root).setName(zh?'统一全篇':'Apply to every table')
@@ -57,7 +58,7 @@ export class NoteStyleDialog extends Modal {
       rules.row.hidden = base.value!=='paper';
       const preset = (base.value==='paper' && rules.input.value) || prefs.preset;
       const style = base.value==='native' ? (zh?'Obsidian 原生':'Obsidian default') :
-        preset==='classic' ? (zh?'通用三线表':'classic single rules') : (zh?'IEEE TIE 双线表':'IEEE TIE double rules');
+        label[preset==='classic' ? 'classic' : 'ieee'];
       const affected = keys.length-(uniform?0:count);
       const result = zh ? '本篇采用'+style+'，适用于现有 '+affected+' 张表及以后新增的表格。' :
         'Use '+style+' for '+affected+' existing tables and future tables in this note.';
