@@ -1,0 +1,16 @@
+node_modules/
+main.js
+*.map
+dist/
+.smoke/
+.obsidian/
+data.json
+.env*
+*.log
+.DS_Store
+.checks/
+*.bundle
+*.bak
+*.tmp
+Thumbs.db
+*.local

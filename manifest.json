@@ -1,0 +1,10 @@
+{
+  "id": "table-view",
+  "name": "Table View",
+  "version": "1.5.1",
+  "minAppVersion": "1.12.7",
+  "description": "Format Markdown tables with academic three-line styles, edit captions, and align text and numbers in Reading view and Live Preview.",
+  "author": "ncepuee",
+  "authorUrl": "https://github.com/ncepuee",
+  "isDesktopOnly": true
+}
