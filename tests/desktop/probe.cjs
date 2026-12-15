@@ -180,6 +180,7 @@ module.exports = class TableCheck extends Plugin {
       const hover=tables[index].querySelector('th');
       hover.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));
       const button=document.querySelector('.tv-display-button');
+      assert.ok([...document.querySelectorAll('.tv-display-button')].every(btn=>btn.type==='button'));
       assert.ok(button?.offsetWidth,'missing hover action '+JSON.stringify(modeState(mode)));
       assert.ok(button.querySelector('svg'));
       const rect=button.getBoundingClientRect();
@@ -991,6 +992,19 @@ module.exports = class TableCheck extends Plugin {
     await active().change('preset','classic');
     verify(second,'solid');
     verify(visible,'solid');
+    for (const mode of ['preview','source']) {
+      if (mode==='source') {
+        await floating.openFile(note,{state:{mode,source:false}});
+        await until('live table in popout',()=>floating.view.containerEl.querySelector(sel.source)?.offsetWidth);
+      }
+      const area=floating.view.containerEl;
+      const button=await until(mode+' popout pencil',()=>[...area.querySelectorAll('.tv-caption-edit')].find(b=>b.offsetWidth));
+      assert.equal(button.ownerDocument,area.ownerDocument);
+      assert.ok(button.querySelector('svg'));
+      assert.equal(button.dataset.tvLabel,'TABLE I');
+      assert.equal(button.type,'button');
+    }
+    check('Caption pencils render in the correct popout document in both views');
     floating.detach();
     await wait(250);
     check('Same note in a popout and linked rule changes');
