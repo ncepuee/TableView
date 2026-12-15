@@ -10,8 +10,10 @@ export type Lookup = (key: string) => TableStyle | undefined;
 export type Edit = (node: HTMLElement, anchor: Anchor) => void;
 
 function pencil(doc: Document, anchor: Anchor, edit: Edit) {
-  // Create detached widgets in the editor's own document, including pop-outs.
-  const btn=doc.createDocumentFragment().createEl('button',{cls:'tv-caption-edit',type:'button'});
+  const btn = createEl('button',{cls:'tv-caption-edit'});
+  btn.type = 'button';
+  // A pop-out can render a widget before it is attached to the new window.
+  if (btn.ownerDocument !== doc) doc.adoptNode(btn);
   btn.dataset.tvLabel=anchor.label;
   btn.dataset.tvKey=anchor.key;
   labelPencil(btn);

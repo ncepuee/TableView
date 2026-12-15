@@ -1,5 +1,9 @@
 # Table View
 
+## 1.5.4 · 2026-12-15
+
+Create the caption pencil directly with Obsidian’s element helper and keep it in the editor’s own window. Add coverage for both views in pop-out windows and check the built bundle for raw element and fragment creation. Existing preferences and Markdown are unchanged.
+
 ## 1.5.3 · 2026-12-15
 
 Address community review warnings in the caption picker, element creation and styles. Track table and cell alignment independently of the pencil. Keep captions attached to their source lines in long notes and hide editing controls in print. No settings migration is required.

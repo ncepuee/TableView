@@ -210,8 +210,9 @@ export class TableSurfaces {
 // One control per window. Keep the button outside text, selectable cells and drag handles.
 export function hoverControl(doc: Document, open: DisplayAction, add: DisplayAction) {
   const win = doc.defaultView!;
-  const button = doc.body.createEl('button',{cls:'tv-display-button clickable-icon',type:'button'});
-  const plus = doc.body.createEl('button',{cls:'tv-display-button tv-add-caption clickable-icon',type:'button'});
+  const button = doc.body.createEl('button',{cls:'tv-display-button clickable-icon'});
+  const plus = doc.body.createEl('button',{cls:'tv-display-button tv-add-caption clickable-icon'});
+  button.type = plus.type = 'button';
   button.hidden = plus.hidden = true;
   setIcon(button,'table-properties');
   setIcon(plus,'plus');

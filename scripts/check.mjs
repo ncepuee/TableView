@@ -29,7 +29,7 @@ for(const line of readFileSync('dist/SHA256SUMS.txt','utf8').trim().split('\n'))
 const css=readFileSync('styles.css','utf8');
 assert.doesNotMatch(css,/:has\s*\(|!\s*important\b|\btext-indent\s*:/i,'Check the community review CSS restrictions');
 const js=readFileSync('main.js','utf8');
-assert.doesNotMatch(js,/\.createElement\s*\(/,'Use Obsidian element helpers in the plugin');
+assert.doesNotMatch(js,/\.(?:createElement|createDocumentFragment)\s*\(/,'Use Obsidian element helpers in the plugin');
 assert.doesNotMatch(js,/\b(?:node:fs|node:child_process|XMLHttpRequest|fetch\(|eval\(|navigator\.clipboard|process\.env|require\("electron")/);
 assert.doesNotMatch(js,/[A-Za-z]:[\\/]/);
 console.log('Verified manifest, version, ZIP contents, runtime boundaries and SHA-256 for '+m.id+' '+m.version);
