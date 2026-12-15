@@ -1,33 +1,19 @@
-import { Decoration, ViewPlugin, WidgetType, type EditorView, type DecorationSet, type ViewUpdate } from '@codemirror/view';
-import { editorInfoField, editorLivePreviewField, setIcon, type MarkdownPostProcessorContext } from 'obsidian';
+import { Decoration, WidgetType, type EditorView } from '@codemirror/view';
+import { editorLivePreviewField, setIcon, type MarkdownPostProcessorContext } from 'obsidian';
 import { labelPencil } from './locale';
-import { captionAbove, isHeader, labelKind, parseCaption, type Caption, type TableTarget } from './captions';
+import { labelKind, parseCaption, type Caption } from './captions';
 
 import { tableKey, type TableStyle } from './settings';
 
-export type Anchor = { label: string; start?: number; key: string; legacy?: Caption['align'] };
+export type Anchor = { label: string; start?: number; key: string };
 export type Lookup = (key: string) => TableStyle | undefined;
-type Edit = (node: HTMLElement, anchor: Anchor) => void;
+export type Edit = (node: HTMLElement, anchor: Anchor) => void;
 
-// The button stays in the DOM even when hidden. Updating it refreshes table CSS
-// immediately, without writing to the note or touching CodeMirror's own elements.
-export function refreshStyle(btn: HTMLButtonElement, lookup: Lookup) {
-  const style = lookup(btn.getAttribute('data-tv-key') ?? '');
-  const align = style?.align ?? btn.getAttribute('data-tv-legacy');
-  if (align) btn.setAttribute('data-tv-position',align);
-  else btn.removeAttribute('data-tv-position');
-  if (style?.cells) btn.setAttribute('data-tv-cells',style.cells);
-  else btn.removeAttribute('data-tv-cells');
-}
-
-function pencil(doc: Document, anchor: Anchor, edit: Edit, lookup: Lookup) {
-  const btn=doc.createElement('button');
-  btn.type='button';
-  btn.className='tv-caption-edit';
-  btn.setAttribute('data-tv-label',anchor.label);
-  btn.setAttribute('data-tv-key',anchor.key);
-  if (anchor.legacy) btn.setAttribute('data-tv-legacy',anchor.legacy);
-  refreshStyle(btn,lookup);
+function pencil(doc: Document, anchor: Anchor, edit: Edit) {
+  // Create detached widgets in the editor's own document, including pop-outs.
+  const btn=doc.createDocumentFragment().createEl('button',{cls:'tv-caption-edit',type:'button'});
+  btn.dataset.tvLabel=anchor.label;
+  btn.dataset.tvKey=anchor.key;
   labelPencil(btn);
   setIcon(btn,'pencil');
   btn.onmousedown=event=>{ event.preventDefault(); event.stopPropagation(); };
@@ -35,7 +21,7 @@ function pencil(doc: Document, anchor: Anchor, edit: Edit, lookup: Lookup) {
   return btn;
 }
 
-function markParagraph(p: HTMLElement, edit: Edit, lookup: Lookup, path: string, ctx?:MarkdownPostProcessorContext, existing?:TableTarget[]) {
+function markParagraph(p: HTMLElement, edit: Edit, path: string, ctx?:MarkdownPostProcessorContext) {
   p.querySelector(':scope > button.tv-caption-edit')?.remove();
   const lines = (p.textContent ?? '').trim().split(/\r?\n/);
   if (lines.length === 1 && p.children.length === 1 && p.firstElementChild?.tagName === 'STRONG') {
@@ -48,83 +34,59 @@ function markParagraph(p: HTMLElement, edit: Edit, lookup: Lookup, path: string,
     const title = lines[0]!.slice(first.textContent.length).trim();
     if (title) lines.splice(0,1,first.textContent.trim(),title);
   }
-  let caption = parseCaption(lines, 0);
+  const caption = parseCaption(lines, 0);
   p.classList.toggle('tv-caption-split', !!caption && !!separate);
   p.classList.toggle('tv-caption-en', caption?.kind === 'en');
   p.classList.toggle('tv-caption-zh', caption?.kind === 'zh');
   if (!caption) return;
   const section=ctx?.getSectionInfo(p) ?? (ctx && p.parentElement?ctx.getSectionInfo(p.parentElement):undefined);
   const line=section?.lineStart;
-  if (section) {
-    const parsed=section.text.includes('%%tv-') ?
-      parseCaption(section.text.split(/\r?\n/).slice(section.lineStart,section.lineEnd+1),section.lineStart) : undefined;
-    if (parsed?.label===caption.label) caption=parsed;
-  } else if (existing) {
-    const options=existing.filter(t=>t.caption?.label===caption?.label);
-    if (options.length===1 && options[0]?.caption) caption=options[0].caption;
-  }
-  const anchor={label:caption.label,start:line,key:tableKey(path,caption.label),legacy:caption.align};
-  p.appendChild(pencil(p.ownerDocument,anchor,edit,lookup));
+  const anchor={label:caption.label,start:line,key:tableKey(path,caption.label)};
+  p.appendChild(pencil(p.ownerDocument,anchor,edit));
 }
 
-// CSS also checks adjacency. Captions outside a top-level Markdown table stay plain.
-export function markReading(el: HTMLElement, edit: Edit, lookup: Lookup, path: string, ctx?:MarkdownPostProcessorContext, existing?:TableTarget[]) {
-  if (el.matches('p')) markParagraph(el,edit,lookup,path,ctx,existing);
-  else for (const p of el.querySelectorAll<HTMLElement>(':scope > p, .el-p > p')) markParagraph(p,edit,lookup,path,ctx,existing);
+// The surface links only actual table captions to the corresponding rendered table.
+export function markReading(el: HTMLElement, edit: Edit, path: string, ctx?:MarkdownPostProcessorContext) {
+  if (el.matches('p')) markParagraph(el,edit,path,ctx);
+  else for (const p of el.querySelectorAll<HTMLElement>(':scope > p, .el-p > p')) markParagraph(p,edit,path,ctx);
 }
 
 class PencilWidget extends WidgetType {
-  constructor(readonly anchor: Anchor, readonly edit: Edit, readonly lookup: Lookup) { super(); }
+  constructor(readonly anchor: Anchor, readonly edit: Edit) { super(); }
   eq(other: PencilWidget) { return this.anchor.key===other.anchor.key && this.anchor.start===other.anchor.start &&
-    this.anchor.legacy===other.anchor.legacy && this.anchor.label===other.anchor.label; }
-  toDOM(view: EditorView) { return pencil(view.dom.ownerDocument,this.anchor,this.edit,this.lookup); }
+    this.anchor.label===other.anchor.label; }
+  toDOM(view: EditorView) { return pencil(view.dom.ownerDocument,this.anchor,this.edit); }
 }
 
-function lineMark(caption:Caption) {
-  const cls=caption.kind==='en'?'tv-caption-en':'tv-caption-zh';
-  return Decoration.line({class:cls});
-}
-
-function visibleCaptions(view: EditorView, edit: Edit, lookup: Lookup) {
+export function visibleCaptions(view: EditorView, edit: Edit, lookup: (line: number) =>
+    {caption: Caption; key: string; native: boolean} | undefined) {
   const {state} = view;
-  if (!state.field(editorLivePreviewField, false)) return Decoration.none;
-  const path = state.field(editorInfoField,false)?.file?.path ?? '';
+  if (!state.field(editorLivePreviewField,false)) return Decoration.none;
   const doc = state.doc;
-  const get = (line: number) => line >= 0 && line < doc.lines ? doc.line(line + 1).text : undefined;
   const marks = [];
   let scanned = -1;
   for (const range of view.visibleRanges) {
+    // A replacement widget can start just below the visible caption lines.
     const last = Math.min(doc.lines - 2, doc.lineAt(range.to).number + 2);
     for (let i = Math.max(scanned + 1, doc.lineAt(range.from).number - 1); i <= last; i++) {
-      const line = get(i);
-      if (!line?.includes('|') || !isHeader(line, get(i + 1))) continue;
-      const caption = captionAbove(get, i);
-      if (!caption) continue;
-      const decoration = lineMark(caption);
-      let at = 0;
-      for (let j=caption.start; j<i; j++) {
-        if (get(j)?.trim()) {
-          marks.push(decoration.range(doc.line(j + 1).from));
-          at = doc.line(j + 1).to;
-        }
+      if (!doc.line(i+1).text.includes('|')) continue;
+      const grid = lookup(i);
+      if (!grid) continue;
+      const {caption,key,native} = grid;
+      const cls = caption.kind==='en' ? 'tv-caption-en' : 'tv-caption-zh';
+      const title = doc.line(i).text.trim() ? i-1 : i-2;
+      // Let CodeMirror own the line attributes so edits and scrolling cannot strip them.
+      for (let j=caption.start; j<=title; j++) {
+        const attributes = native ? undefined : {'data-tv-caption':j===title?'title':'label'};
+        marks.push(Decoration.line({class:cls,attributes}).range(doc.line(j+1).from));
       }
-      const anchor={label:caption.label,start:caption.start,key:tableKey(path,caption.label),legacy:caption.align};
-      marks.push(Decoration.widget({widget:new PencilWidget(anchor,edit,lookup),side:1}).range(at));
+      if (!native && title<i-1) {
+        marks.push(Decoration.line({attributes:{'data-tv-caption':'gap'}}).range(doc.line(i).from));
+      }
+      const anchor = {label:caption.label,start:caption.start,key};
+      marks.push(Decoration.widget({widget:new PencilWidget(anchor,edit),side:1}).range(doc.line(title+1).to));
     }
     scanned = last;
   }
-  return Decoration.set(marks, true);
-}
-
-export function captionExtension(edit: Edit, lookup: Lookup) {
-  return ViewPlugin.fromClass(class {
-    decorations: DecorationSet;
-    constructor(view: EditorView) { this.decorations = visibleCaptions(view,edit,lookup); }
-    update(update: ViewUpdate) {
-      if (update.docChanged || update.viewportChanged ||
-          update.startState.field(editorLivePreviewField, false) !== update.state.field(editorLivePreviewField, false)) {
-        this.decorations = visibleCaptions(update.view,edit,lookup);
-      }
-    }
-  }, {decorations: value => value.decorations});
+  return Decoration.set(marks,true);
 }

@@ -575,7 +575,11 @@ module.exports = class TableCheck extends Plugin {
       const line=text.split('\n').indexOf('**表 II**');
       const pencil=()=>root().querySelector('.tv-caption-edit[data-tv-label="表 II"]');
       const scroller=root().querySelector(mode==='source'?'.markdown-source-view .cm-scroller':'.markdown-preview-view');
-      const position=()=>Math.round(pencil().getBoundingClientRect().top);
+      const position=()=>{
+        const button=pencil();
+        assert.ok(button?.offsetWidth && button.offsetHeight,mode+' distant pencil must be visible');
+        return Math.round(button.getBoundingClientRect().top);
+      };
       const goToTable=async()=>{
         if(mode==='source'){
           view.editor.setCursor(0,0);
@@ -703,6 +707,19 @@ module.exports = class TableCheck extends Plugin {
         await wait(240);
         await screen('cell-alignment',scope);
         check('Live Preview pencil changes just the selected table, leaving the editor and file identical');
+        await active().change('pencil',false);
+        assert.equal(scope.querySelector('.tv-caption-edit').offsetWidth,0);
+        assert.equal(secondGrid.closest('.cm-table-widget').dataset.tvPosition,'left');
+        assert.ok(parseFloat(style(secondGrid.parentElement).marginLeft)<1);
+        assert.ok([...secondGrid.querySelectorAll('tbody td,.table-cell-wrapper')].every(el=>style(el).textAlign==='center'));
+        const readingGrid=(await open('preview')).closest('.markdown-preview-view').querySelectorAll('.el-table > table')[1];
+        assert.equal(readingGrid.dataset.tvPosition,'left');
+        assert.ok(parseFloat(style(readingGrid).marginLeft)<1);
+        assert.ok([...readingGrid.querySelectorAll('tbody td')].every(el=>style(el).textAlign==='center'));
+        assert.equal(root().querySelector('.markdown-reading-view .tv-caption-edit').offsetWidth,0);
+        await active().change('pencil',true);
+        assert.equal(await vault.read(note),originalFile);
+        check('Both views keep independent table and cell alignment with hidden pencils');
       } else {
         assert.equal(modal('.tv-cell-alignment').value,'center');
         assert.equal(modal('.tv-alignment').value,'left');

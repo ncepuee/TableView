@@ -1,5 +1,9 @@
 # Table View
 
+## 1.5.3 · 2026-12-15
+
+Address community review warnings in the caption picker, element creation and styles. Track table and cell alignment independently of the pencil. Keep captions attached to their source lines in long notes and hide editing controls in print. No settings migration is required.
+
 ## 1.5.2 · 2026-12-15
 
 Use **Double-rule table** and **Single-rule table** in the settings, note menu, table dialog and switching notification. Both languages use the same names throughout. Existing choices and Markdown stay unchanged.

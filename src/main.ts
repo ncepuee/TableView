@@ -6,8 +6,7 @@ import { TableSurfaces, hoverControl } from './surface';
 import { CaptionDialog } from './dialog';
 import { InsertDialog, TableInspector } from './tools';
 import { Options } from './options';
-import { findTables } from './captions';
-import { captionExtension, markReading, refreshStyle, type Anchor } from './preview';
+import { markReading, type Anchor } from './preview';
 import { bodyClasses, preferences, updateTableStyle, type Preferences, type TableStyle, type DisplayDraft } from './settings';
 
 export default class TableView extends Plugin {
@@ -29,11 +28,10 @@ export default class TableView extends Plugin {
     this.addSettingTab(new Options(this));
     const workspace = this.app.workspace;
     this.registerMarkdownPostProcessor((el,ctx) => {
-      markReading(el,this.editAt,this.lookup,ctx.sourcePath,ctx);
+      markReading(el,this.editAt,ctx.sourcePath,ctx);
       this.surfaces.reading(el,ctx);
     });
-    this.registerEditorExtension(this.surfaces.live());
-    this.registerEditorExtension(captionExtension(this.editAt,this.lookup));
+    this.registerEditorExtension(this.surfaces.live(this.editAt));
     this.registerEvent(workspace.on('window-open', (_,win) => this.attach(win.document)));
     this.registerEvent(workspace.on('window-close', (_,win) => this.detach(win.document)));
     workspace.onLayoutReady(() => {
@@ -165,7 +163,7 @@ export default class TableView extends Plugin {
     for (const el of doc.querySelectorAll<HTMLElement>('.markdown-reading-view .markdown-preview-section')) {
       const view=this.app.workspace.getLeavesOfType('markdown').find(leaf=>leaf.view.containerEl.contains(el))?.view;
       if (view instanceof MarkdownView) {
-        markReading(el,this.editAt,this.lookup,view.file?.path ?? '',undefined,findTables(view.getViewData()));
+        markReading(el,this.editAt,view.file?.path ?? '');
         if (view.getMode()==='preview' && el.querySelector('.el-table > table:not([data-tv-grid])')) view.previewMode.rerender(true);
       }
     }
@@ -178,7 +176,6 @@ export default class TableView extends Plugin {
     doc.body.classList.add(...next);
     this.docs.set(doc,next);
     this.surfaces.refresh(doc);
-    for (const btn of doc.querySelectorAll<HTMLButtonElement>('button.tv-caption-edit')) refreshStyle(btn,this.lookup);
   }
 
   private detach(doc: Document) {

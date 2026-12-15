@@ -1,20 +1,36 @@
-import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view';
+import { StateEffect } from '@codemirror/state';
+import { ViewPlugin, type DecorationSet, type EditorView, type ViewUpdate } from '@codemirror/view';
 import { editorInfoField, editorLivePreviewField, MarkdownRenderChild, setIcon, type MarkdownPostProcessorContext } from 'obsidian';
-import { findTables } from './captions';
+import { findTables, type Caption } from './captions';
+import { visibleCaptions, type Edit } from './preview';
 import { cn, commandNames } from './locale';
-import { displayKeys, noteKey, resolveDisplay, resolveRules, type Preferences } from './settings';
+import { displayKeys, noteKey, resolveDisplay, resolveRules, tableKey, type Preferences } from './settings';
 
 type DisplayAction = (element: HTMLElement, key: string) => void;
 const targets = '.markdown-preview-section > .el-table > table, .cm-content > .cm-table-widget';
-const tagged = '[data-tv-grid][data-tv-note]';
+const tagged = '.cm-table-widget[data-tv-grid][data-tv-note]';
 
 function indexTables(path: string, source: string) {
   const tables = findTables(source);
   const keys = displayKeys(path,tables);
-  return new Map(tables.map((t,i)=>[t.line,{key:keys[i]!,hasCaption:!!t.caption}]));
+  return new Map(tables.map((t,i)=>[t.line,{
+    key: keys[i]!,
+    captionKey: t.caption && tableKey(path,t.caption.label),
+    caption: t.caption
+  }]));
 }
 
-type GridInfo = {key: string; hasCaption: boolean};
+type GridInfo = {key: string; captionKey?: string; caption?: Caption};
+const refreshCaptions = StateEffect.define();
+const indexed = new WeakMap<HTMLElement,GridInfo>();
+function applyAlignment(el: HTMLElement, info: GridInfo | undefined, prefs: Preferences) {
+  const saved = info?.captionKey ? prefs.tables[info.captionKey] : undefined;
+  const position = saved?.align ?? info?.caption?.align;
+  if (position) el.dataset.tvPosition=position;
+  else delete el.dataset.tvPosition;
+  if (saved?.cells) el.dataset.tvCells=saved.cells;
+  else delete el.dataset.tvCells;
+}
 
 function refresh(el: HTMLElement, prefs: Preferences) {
   const note = el.dataset.tvNote ?? '';
@@ -27,16 +43,24 @@ function refresh(el: HTMLElement, prefs: Preferences) {
   else delete el.dataset.tvPreset;
   if (mode) el.dataset.tvMode = mode;
   else delete el.dataset.tvMode;
+  const info=indexed.get(el);
+  applyAlignment(el,info,prefs);
+  if (el.matches('table')) el.parentElement?.toggleAttribute('data-tv-native',mode==='native');
 }
 
 function tag(el: HTMLElement, path: string, info: GridInfo, prefs: Preferences) {
+  indexed.set(el,info);
   el.dataset.tvNote = noteKey(path);
   el.dataset.tvGrid = info.key;
-  el.toggleAttribute('data-tv-uncaptioned',!info.hasCaption);
+  el.toggleAttribute('data-tv-uncaptioned',!info.captionKey);
   refresh(el,prefs);
 }
 
 function untag(el: HTMLElement) {
+  if (el.matches('table')) el.parentElement?.removeAttribute('data-tv-native');
+  indexed.delete(el);
+  delete el.dataset.tvPosition;
+  delete el.dataset.tvCells;
   delete el.dataset.tvGrid;
   el.removeAttribute('data-tv-uncaptioned');
   delete el.dataset.tvNote;
@@ -44,53 +68,99 @@ function untag(el: HTMLElement) {
   delete el.dataset.tvMode;
 }
 
-// Obsidian can cache detached sections when the reader scrolls. Keep display
-// changes in sync for the lifetime of each section, including off-screen tables.
-class ReadingTable extends MarkdownRenderChild {
-  constructor(private table: HTMLElement, private path: string, private key: GridInfo,
-    private mounted: Set<HTMLElement>, private data: () => Preferences) { super(table); }
+// Reading view virtualizes paragraphs and tables separately. Bind each section
+// to its own source line so a caption still works when its table is off screen.
+class ReadingSection extends MarkdownRenderChild {
+  constructor(private el: HTMLElement, private path: string, private info: GridInfo,
+    private mounted: Set<ReadingSection>, private data: () => Preferences) { super(el); }
   onload() {
-    this.mounted.add(this.table);
-    tag(this.table,this.path,this.key,this.data());
+    this.mounted.add(this);
+    this.apply();
+  }
+  apply() {
+    const settings = this.data();
+    if (this.el.matches('table')) {
+      tag(this.el,this.path,this.info,settings);
+      return;
+    }
+    const note = noteKey(this.path);
+    const mode = resolveDisplay(settings.displays,note,this.info.key,settings.noteStyles[note]);
+    if (mode==='native') this.el.removeAttribute('data-tv-caption');
+    else this.el.dataset.tvCaption='reading';
   }
   onunload() {
-    this.mounted.delete(this.table);
-    untag(this.table);
+    this.mounted.delete(this);
+    if (this.el.matches('table')) untag(this.el);
+    else this.el.removeAttribute('data-tv-caption');
   }
 }
 
 export class TableSurfaces {
-  private readonly mounted = new Set<HTMLElement>();
-  private last?: {path:string; text:string; keys:Map<number,GridInfo>};
+  private readonly views = new Set<EditorView>();
+  private readonly mounted = new Set<ReadingSection>();
+  private last?: {path:string; text:string; keys:Map<number,GridInfo>; captions:Map<number,GridInfo>};
 
   constructor(private readonly data: () => Preferences) {}
 
   reading(el: HTMLElement, ctx: MarkdownPostProcessorContext) {
     const table = el.matches('table') ? el : el.querySelector<HTMLElement>(':scope > table');
-    if (!table) return;
-    const section = ctx.getSectionInfo(table) ?? ctx.getSectionInfo(el);
-    if (!section || !ctx.sourcePath) return;
+    const p = '.tv-caption-en, .tv-caption-zh';
+    const child = table ?? (el.matches(p) ? el : el.querySelector<HTMLElement>(':scope > p:is('+p+')'));
+    if (!child || !ctx.sourcePath) return;
+    const section = ctx.getSectionInfo(child) ?? ctx.getSectionInfo(el);
+    if (!section) return;
     const path = ctx.sourcePath;
     const {text,lineStart} = section;
     if (this.last?.path !== path || this.last.text !== text) {
-      this.last = {path,text,keys:indexTables(path,text)};
+      const keys = indexTables(path,text);
+      const captions = new Map<number,GridInfo>();
+      for (const grid of keys.values()) if (grid.caption) captions.set(grid.caption.start,grid);
+      this.last = {path,text,keys,captions};
     }
-    const key = this.last.keys.get(lineStart);
-    if (key) ctx.addChild(new ReadingTable(table,path,key,this.mounted,this.data));
+    const info = (table ? this.last.keys : this.last.captions).get(lineStart);
+    const target = table ?? child.parentElement;
+    if (target && info) ctx.addChild(new ReadingSection(target,path,info,this.mounted,this.data));
   }
 
-  live() {
-    const data = this.data;
+  live(edit: Edit) {
+    const {data,views} = this;
     return ViewPlugin.fromClass(class {
       private frame?: number;
       private path?: string;
       private keys?: Map<number,GridInfo>;
 
-      constructor(private view: EditorView) { this.schedule(); }
+      decorations: DecorationSet;
+      constructor(private view: EditorView) {
+        views.add(view);
+        this.decorations = this.captions();
+        this.schedule();
+      }
+      private index(path: string) {
+        if (!this.keys || this.path!==path) {
+          this.path = path;
+          this.keys = indexTables(path,this.view.state.doc.toString());
+        }
+        return this.keys;
+      }
+      private captions() {
+        const path = this.view.state.field(editorInfoField,false)?.file?.path;
+        const prefs = data();
+        const note = noteKey(path ?? '');
+        return visibleCaptions(this.view,edit,line=>{
+          const grid = path && this.index(path).get(line);
+          if (!grid || !grid.caption || !grid.captionKey) return;
+          const mode = resolveDisplay(prefs.displays,note,grid.key,prefs.noteStyles[note]);
+          return {caption:grid.caption,key:grid.captionKey,native:mode==='native'};
+        });
+      }
       update(update: ViewUpdate) {
         if (update.docChanged) this.keys = undefined;
-        if (update.docChanged || update.viewportChanged || update.geometryChanged ||
-            update.startState.field(editorLivePreviewField,false) !== update.state.field(editorLivePreviewField,false)) this.schedule();
+        const changed = update.docChanged || update.viewportChanged ||
+          update.startState.field(editorLivePreviewField,false) !== update.state.field(editorLivePreviewField,false) ||
+          update.startState.field(editorInfoField,false)?.file?.path !== update.state.field(editorInfoField,false)?.file?.path ||
+          update.transactions.some(tr=>tr.effects.some(effect=>effect.is(refreshCaptions)));
+        if (changed) this.decorations = this.captions();
+        if (changed || update.geometryChanged) this.schedule();
       }
       private schedule() {
         const win = this.view.dom.ownerDocument.defaultView;
@@ -103,32 +173,35 @@ export class TableSurfaces {
           if (!path || !state.field(editorLivePreviewField,false)) return;
           const widgets = view.contentDOM.querySelectorAll<HTMLElement>(':scope > .cm-table-widget');
           if (!widgets.length) return;
-          if (!this.keys || this.path !== path) {
-            this.path = path;
-            this.keys = indexTables(path,state.doc.toString());
-          }
+          const keys = this.index(path);
           for (const widget of widgets) {
             const line = state.doc.lineAt(view.posAtDOM(widget)).number-1;
-            const key = this.keys.get(line);
+            const key = keys.get(line);
             if (key) tag(widget,path,key,data());
             else untag(widget);
           }
         });
       }
       destroy() {
+        views.delete(this.view);
         if (this.frame !== undefined) this.view.dom.ownerDocument.defaultView?.cancelAnimationFrame(this.frame);
         for (const widget of this.view.contentDOM.querySelectorAll<HTMLElement>(':scope > .cm-table-widget')) untag(widget);
       }
-    });
+    }, {decorations: value => value.decorations});
   }
 
   refresh(doc: Document) {
-    for (const el of this.mounted) if (el.ownerDocument===doc) refresh(el,this.data());
+    for (const view of this.views) {
+      if (view.dom.ownerDocument===doc && view.state.field(editorLivePreviewField,false)) {
+        view.dispatch({effects:refreshCaptions.of(null)});
+      }
+    }
+    for (const section of this.mounted) if (section.containerEl.ownerDocument===doc) section.apply();
     for (const el of doc.querySelectorAll<HTMLElement>(tagged)) refresh(el,this.data());
   }
 
   clear() {
-    for (const el of this.mounted) untag(el);
+    for (const section of this.mounted) section.unload();
     this.mounted.clear();
     this.last = undefined;
   }
@@ -137,15 +210,11 @@ export class TableSurfaces {
 // One control per window. Keep the button outside text, selectable cells and drag handles.
 export function hoverControl(doc: Document, open: DisplayAction, add: DisplayAction) {
   const win = doc.defaultView!;
-  const button = doc.createElement('button');
-  button.className = 'tv-display-button clickable-icon';
-  button.type = 'button';
-  button.hidden = true;
+  const button = doc.body.createEl('button',{cls:'tv-display-button clickable-icon',type:'button'});
+  const plus = doc.body.createEl('button',{cls:'tv-display-button tv-add-caption clickable-icon',type:'button'});
+  button.hidden = plus.hidden = true;
   setIcon(button,'table-properties');
-  const plus = button.cloneNode(false) as HTMLButtonElement;
-  plus.className = 'tv-display-button tv-add-caption clickable-icon';
   setIcon(plus,'plus');
-  doc.body.append(button,plus);
   let current: HTMLElement | null = null;
   let timer: number | undefined;
   const hide = () => {
