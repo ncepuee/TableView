@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Table View Wiki
+    url: https://github.com/ncepuee/TableView/wiki
+    about: Start with the guide and troubleshooting pages.
+  - name: Report a security vulnerability privately
+    url: https://github.com/ncepuee/TableView/security/advisories/new
+    about: Please keep vulnerability reports out of public issues.

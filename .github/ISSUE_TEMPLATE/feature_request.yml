@@ -1,0 +1,20 @@
+name: Feature request / 功能建议
+description: Describe a table workflow and how the change would help.
+labels: [enhancement, triage]
+body:
+  - type: markdown
+    attributes:
+      value: "Check the [Wiki](https://github.com/ncepuee/TableView/wiki) first. Use fictional examples only. 请勿上传个人笔记。"
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do? / 希望完成什么操作？
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected behavior and alternatives / 预期行为及替代方案
+      description: Indicate whether it should change Markdown or only presentation.
+    validations:
+      required: true

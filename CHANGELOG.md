@@ -1,0 +1,37 @@
+# Table View
+
+## 1.5.1 · 2026-12-15
+
+First public release candidate for the community directory. Standardize the display name as Table View. Existing installations keep the same `table-view` identifier and settings. Add cross-platform desktop checks, release verification, bilingual guides and fictional bakery examples.
+
+## 1.5.0 · 2026-12-15
+
+Choose IEEE TIE double rules or classic single rules directly in the display dialog. Preview the line styles on the buttons, save choices for multiple tables and set a note default. Apply a uniform style to the note without losing individual preferences.
+
+## 1.4.1 · 2026-12-15
+
+Fix a jump to the old cursor position when editing, adding or removing a caption in Live Preview. The editor now updates the text and caret together. Added long-note tests for both views, including the Save button and Enter key.
+
+## 1.4.0 · 2026-12-15
+
+- Choose a note's default and rule style in the note menu or command palette. Temporarily apply it to every table while preserving individual choices.
+- Add, edit and remove a caption in the display dialog. Hover over an uncaptioned table for a direct plus button. Review the exact text before confirming removal.
+- Recognize Chinese labels with Roman numerals, including two bold lines with inline math. Keep the original line structure when editing. Restore both lines to the theme in native mode.
+
+## 1.3.0 · 2026-12-15
+
+Select native or academic styling for an entire note or individual tables, including tables without captions. Use the hover action, command palette or inspector. Save several changes together. Switching preserves Markdown and the previous paper alignment settings. Off-screen tables follow the new note default when scrolled back into view.
+
+## 1.2.0 · 2026-12-15
+
+- Set cell alignment and whole-table placement separately from the caption pencil. Global settings now show their current values in the dialog.
+- Keep per-table choices in plugin preferences. Saving a legacy caption removes its old position comment. New choices leave the Markdown untouched.
+- Switch between Simplified Chinese, English and the app language. Commands, dialogs and pencil labels update on selection.
+
+## 1.1.0 · 2026-12-15
+
+Edit a caption directly from its pencil in both views. Center tables by default and choose independent table, data and per-caption alignment. Preserve native column alignment and the compact caption gap. Confirmed Reading view saves now use a guarded Vault.process write to the current note.
+
+## 1.0.0 · 2026-12-15
+
+First local desktop build. Adds academic table presets, editable Markdown captions, native table templates, TSV import, and a read-only inspector for sorting, filtering, summaries and copying.
