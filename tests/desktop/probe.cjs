@@ -177,10 +177,8 @@ module.exports = class TableCheck extends Plugin {
       assert.ok(button.querySelector('svg'));
       const rect=button.getBoundingClientRect();
       assert.ok(button.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)),'hover control reachable '+mode);
-      if(mode==='source' && index===0) {
-        await wait(150);
-        await screen('display-button',tables[index].closest('.is-live-preview'));
-      }
+      // Keep hit testing and click in the same task. A real pointer event
+      // during an asynchronous screenshot can retarget the shared button.
       button.click();
       await until('display dialog',()=>modal('.tv-table-mode'));
       assert.equal(modal('.tv-display-target').value,String(expected));
@@ -524,19 +522,29 @@ module.exports = class TableCheck extends Plugin {
     const initialTable = modeTables('preview')[0];
     const topKey = displayKey(initialTable);
     assert.ok(topKey);
-    const lastLine=longText.split('\n').findLastIndex(s=>s.startsWith('| Name'));
-    leaf.view.previewMode.applyScroll(lastLine-2);
-    await wait(680);
-    const lastTable=await until('distant table',()=>modeTables('preview').find(t=>displayKey(t)&&displayKey(t)!==topKey));
+    // Reading view lazily measures off-screen paragraphs. Follow the real
+    // scroll extent until the target header is visible and ready for a click.
+    const scrollToEnd=async last=>{
+      const pane=root().querySelector('.markdown-preview-view');
+      return until(last?'distant table':'first table again',async()=>{
+        pane.scrollTop=last?pane.scrollHeight:0;
+        await wait(110);
+        const bounds=pane.getBoundingClientRect();
+        return modeTables('preview').find(t=>{
+          const key=displayKey(t);
+          const rect=t.getBoundingClientRect();
+          return key&&(last?key!==topKey:key===topKey)&&rect.top>=bounds.top-1&&rect.top+24<bounds.bottom;
+        });
+      });
+    };
+    const lastTable=await scrollToEnd(true);
     assert.ok(lastTable);
     await fromHover('preview',modeTables('preview').indexOf(lastTable),1);
     assert.equal(modal('.tv-display-target').value,'1');
     setChoice('.tv-note-mode','native');
     modal('button.mod-cta').click();
     await until('save long note',()=>!modal('.tv-display-dialog'));
-    leaf.view.previewMode.applyScroll(0);
-    await wait(700);
-    const firstAgain=await until('first table again',()=>modeTables('preview').find(t=>displayKey(t)===topKey));
+    const firstAgain=await scrollToEnd(false);
     assert.equal(firstAgain.dataset.tvMode,'native','a previously viewed table should follow changed note style');
     await fromHover('preview',modeTables('preview').indexOf(firstAgain));
     setChoice('.tv-note-mode','');
