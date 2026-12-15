@@ -1,5 +1,5 @@
 import { getLanguage } from 'obsidian';
-import type { Preferences } from './settings';
+import type { Preferences, RulePreset } from './settings';
 
 // Each vault has its own plugin module and preference file.
 let locale: Preferences['locale'] = 'auto';
@@ -10,6 +10,13 @@ export function selectLanguage(value: Preferences['locale']) {
 
 export function cn() {
   return locale === 'zh' || (locale === 'auto' && getLanguage().startsWith('zh'));
+}
+
+// Keep persisted keys stable when editing or translating style names.
+export function ruleLabels(): Record<RulePreset, string> {
+  return cn()
+    ? { ieee: '双线三线表', classic: '单线三线表' }
+    : { ieee: 'Double-rule table', classic: 'Single-rule table' };
 }
 
 export function labelPencil(btn: HTMLButtonElement) {

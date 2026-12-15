@@ -1,7 +1,7 @@
 import { MarkdownView, Modal, Notice, Setting, setIcon } from 'obsidian';
 import { findTables } from './captions';
 import { excluded } from './note-style';
-import { commandNames, cn } from './locale';
+import { commandNames, cn, ruleLabels } from './locale';
 import { DisplayDraft, displayKeys, noteKey, resolveRules, type DisplayChoice } from './settings';
 import type TableView from './main';
 
@@ -37,10 +37,7 @@ export class DisplayDialog extends Modal {
     const root = this.contentEl;
     root.addClass('tv-display-dialog');
     const draft = new DisplayDraft(prefs,note);
-    const label = {
-      ieee:zh?'IEEE TIE · 双线':'IEEE TIE · Double',
-      classic:zh?'通用三线表 · 单线':'Classic · Single'
-    };
+    const label = ruleLabels();
     const native = zh?'Obsidian 原生':'Obsidian default';
     const paper = zh?'Table View 三线表':'Table View academic';
     const createChoice = (name: string, cls:string, entries: Record<string,string>) => {

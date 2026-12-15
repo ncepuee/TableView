@@ -1,5 +1,5 @@
 import { MarkdownView, Notice, Plugin, setTooltip, type Command } from 'obsidian';
-import { cn, commandNames, labelPencil, selectLanguage } from './locale';
+import { cn, commandNames, labelPencil, ruleLabels, selectLanguage } from './locale';
 import { NoteStyleDialog } from './note-style';
 import { DisplayDialog } from './display';
 import { TableSurfaces, hoverControl } from './surface';
@@ -108,7 +108,7 @@ export default class TableView extends Plugin {
     localized('switch-rules',{
       callback: async () => {
         await this.change('preset',this.settings.preset === 'ieee' ? 'classic' : 'ieee');
-        new Notice(this.settings.preset === 'ieee' ? 'IEEE TIE' : cn() ? '通用三线表' : 'Classic three-line table');
+        new Notice(ruleLabels()[this.settings.preset]);
       }
     });
   }

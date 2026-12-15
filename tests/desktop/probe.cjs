@@ -161,6 +161,13 @@ module.exports = class TableCheck extends Plugin {
     const fill=(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));};
     const pick=(el,i)=>{el.selectedIndex=i;el.dispatchEvent(new Event('change',{bubbles:true}));};
     const modeText=await vault.read(modesFile);
+    const expectedLabels=lang=>lang.startsWith('zh')
+      ? ['双线三线表','单线三线表'] : ['Double-rule table','Single-rule table'];
+    const verifyRuleLabels=(container,lang,selector='option')=>{
+      const attr=selector==='option'?'value':'data-preset';
+      const labels=['ieee','classic'].map(id=>container.querySelector(selector+'['+attr+'="'+id+'"]')?.textContent);
+      assert.deepEqual(labels,expectedLabels(lang));
+    };
     const setChoice=(cls,value)=>{
       const input=modal(cls);
       assert.ok(input,cls);
@@ -308,7 +315,9 @@ module.exports = class TableCheck extends Plugin {
     assert.deepEqual(modeState('source').map(r=>r[2]),['native','native','native']);
     await openDocumentOptions();
     setChoice('.tv-note-mode','paper');
+    verifyRuleLabels(modal('.tv-note-rules'),result.lang);
     setChoice('.tv-note-rules','classic');
+    assert.ok(modal('.tv-display-hint').textContent.includes(expectedLabels(result.lang)[1]));
     await saveNoteStyle();
     for(const table of modeTables('source'))verify(table,'solid');
     assert.equal(active().settings.preset,'ieee');
@@ -353,6 +362,9 @@ module.exports = class TableCheck extends Plugin {
     };
     await open('source',rulesFile);
     await fromHover('source',0);
+    verifyRuleLabels(modal('.tv-note-mode'),result.lang);
+    verifyRuleLabels(modal('.tv-display-dialog'),result.lang,'.tv-rule-choice');
+    check('Generic rule labels appear on note choices, table buttons and summaries');
     assert.equal(modal('.tv-rule-choice[data-preset=""]').getAttribute('aria-pressed'),'true');
     chooseRule('classic');
     assert.equal(modal('.tv-table-mode').value,'paper');
@@ -914,6 +926,7 @@ module.exports = class TableCheck extends Plugin {
     const options = this.app.setting.activeTab.containerEl;
     result.settings = {separateWindow: options.ownerDocument !== document};
     assert.equal(options.querySelectorAll('.tv-sample-row').length,1);
+    verifyRuleLabels(options,result.lang);
     if(box()) await screen('settings',box());
     assert.ok(options.querySelector('table'));
     const localeSelect=()=>Array.from(options.querySelectorAll('select')).find(s=>Array.from(s.options).some(o=>o.value==='zh'));
@@ -925,6 +938,8 @@ module.exports = class TableCheck extends Plugin {
     await until('locale saved',()=>active().settings.locale===locale);
     await wait(300);
     const zh=locale==='zh';
+    verifyRuleLabels(options,locale);
+    check('Settings keep both style names in the selected language');
     assert.ok(options.innerText.includes(zh?'整表位置':'Table position'),options.innerText.slice(0,250));
     const cmd=this.app.commands.commands['table-view:edit-caption'];
     assert.ok(cmd.name.includes(zh?'编辑表格题注':'Edit table caption'),cmd.name);
